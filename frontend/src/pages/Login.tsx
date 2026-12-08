@@ -6,6 +6,10 @@ import { loginSchema, type LoginInput } from "../schemas/loginSchema";
 const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3033";
 
 function Login() {
+  const [feedback, setFeedback] = useState<{
+    type: "error" | "success";
+    message: string;
+  } | null>(null);
   const {
     register,
     handleSubmit,
@@ -16,7 +20,42 @@ function Login() {
   });
 
   const onSubmit = async (data: LoginInput) => {
-    console.log(data);
+    setFeedback(null);
+
+    try {
+      const response = await fetch(`${apiUrl}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(data),
+      });
+
+      if (!response.ok) {
+        setFeedback({
+          type: "error",
+          message:
+            response.status === 400 || response.status === 401
+              ? "E-mail ou senha inválidos."
+              : "Não foi possível entrar. Tente novamente.",
+        });
+        return;
+      }
+
+      setFeedback({
+        type: "success",
+        message: "Login realizado com sucesso.",
+      });
+    } catch (error) {
+      if (!(error instanceof TypeError)) {
+        throw error;
+      }
+
+      setFeedback({
+        type: "error",
+        message:
+          "Não foi possível conectar ao servidor. Verifique se a API está em execução.",
+      });
+    }
   };
 
   return (
@@ -26,9 +65,6 @@ function Login() {
           Sistema Municipal de Credenciamento de Trânsito
         </p>
         <h1 id="login-title">Acesse sua conta</h1>
-        <p className="login-description">
-          Entre com suas credenciais para continuar no SMCT.
-        </p>
 
         <form
           className="gap-[1rem] flex flex-col"
@@ -50,6 +86,11 @@ function Login() {
               aria-describedby={errors.email ? "email-error" : undefined}
               {...register("email")}
             />
+            {errors.email && (
+              <p id="email-error" className="text-red-500 text-sm">
+                {errors.email.message}
+              </p>
+            )}
           </div>
           <div className="flex flex-col">
             <label htmlFor="password">Senha</label>
@@ -63,7 +104,24 @@ function Login() {
               aria-describedby={errors.password ? "password-error" : undefined}
               {...register("password")}
             />
+            {errors.password && (
+              <p id="password-error" className="text-red-500 text-sm">
+                {errors.password.message}
+              </p>
+            )}
           </div>
+          {feedback && (
+            <p
+              className={
+                feedback.type === "error"
+                  ? "text-red-500 text-sm"
+                  : "text-green-700 text-sm"
+              }
+              role="status"
+            >
+              {feedback.message}
+            </p>
+          )}
           <button
             className="cursor-pointer text-white p-[1rem] w-full bg-[#12284C]"
             type="submit"
