@@ -1,11 +1,16 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { SessionUser } from "../App";
 import { loginSchema, type LoginInput } from "../schemas/loginSchema";
 
-const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3033";
+const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3030";
 
-function Login() {
+interface LoginProps {
+  onLogin: (user: SessionUser) => void;
+}
+
+function Login({ onLogin }: LoginProps) {
   const [feedback, setFeedback] = useState<{
     type: "error" | "success";
     message: string;
@@ -41,10 +46,8 @@ function Login() {
         return;
       }
 
-      setFeedback({
-        type: "success",
-        message: "Login realizado com sucesso.",
-      });
+      const session = (await response.json()) as { user: SessionUser };
+      onLogin(session.user);
     } catch (error) {
       if (!(error instanceof TypeError)) {
         throw error;

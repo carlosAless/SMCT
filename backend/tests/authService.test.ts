@@ -30,6 +30,10 @@ test("login correto retorna um JWT e os dados públicos do usuário", async () =
   assert.equal(session.user.id, "12");
   assert.equal(session.user.email, "motorista@example.com");
   assert.equal(jwt.verify(session.token, jwtSecret).sub, "12");
+  assert.equal(
+    (jwt.verify(session.token, jwtSecret) as jwt.JwtPayload).name,
+    "Pessoa de Teste",
+  );
   assert.equal("password" in session.user, false);
 });
 
@@ -54,6 +58,28 @@ test("senha incorreta não cria uma sessão", async () => {
   });
 
   assert.equal(session, null);
+});
+
+test("senha em texto puro só é aceita quando habilitada explicitamente", async () => {
+  const repository = {
+    buscarPorEmail: async () => ({
+      id: "12",
+      email: "motorista@example.com",
+      nome: "Pessoa de Teste",
+      active: true,
+      passwordHash: "hashed_pwd",
+    }),
+  };
+  const login = {
+    email: "motorista@example.com",
+    password: "hashed_pwd",
+  };
+
+  const defaultService = new AuthService(repository, jwtSecret);
+  const testService = new AuthService(repository, jwtSecret, true);
+
+  assert.equal(await defaultService.login(login), null);
+  assert.ok(await testService.login(login));
 });
 
 test("usuário inativo não consegue entrar", async () => {

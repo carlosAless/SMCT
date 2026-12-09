@@ -6,8 +6,11 @@ import PessoaRepository from "./repository/pessoaRepository.js";
 import { authRoute } from "./routes/authRoutes.js";
 import AuthController from "./controllers/authController.js";
 import AuthService from "./services/authService.js";
-const PORT = process.env.PORT || 3033;
+const PORT = process.env.PORT || 3030;
 const jwtSecret = process.env.JWT_SECRET;
+const allowPlaintextPasswords =
+  process.env.NODE_ENV !== "production" &&
+  process.env.ALLOW_PLAINTEXT_PASSWORDS === "true";
 
 if (!jwtSecret?.trim()) {
   throw new Error("Defina JWT_SECRET no arquivo backend/.env.");
@@ -19,7 +22,11 @@ const allowedOrigins = (process.env.FRONTEND_ORIGINS || "http://localhost:5173")
   .filter(Boolean);
 
 const authRepository = new PessoaRepository(pool);
-const authService = new AuthService(authRepository, jwtSecret);
+const authService = new AuthService(
+  authRepository,
+  jwtSecret,
+  allowPlaintextPasswords,
+);
 const authController = new AuthController(authService);
 
 const app = express();
@@ -33,7 +40,7 @@ app.get("/health", async (_request, response) => {
   response.status(200).json({ status: "ok", database: "connected" });
 });
 
-app.use("/auth", authRoute(authController));
+app.use("/auth", authRoute(authController, jwtSecret));
 const errorHandler: ErrorRequestHandler = (
   error,
   _request,
@@ -45,9 +52,6 @@ const errorHandler: ErrorRequestHandler = (
 };
 
 app.use(errorHandler);
-
-await pool.query("SELECT 1");
-console.log("Conexão com o PostgreSQL estabelecida.");
 
 app.listen(PORT, () => {
   console.log(`Servidor rodando em http://localhost:${PORT}`);

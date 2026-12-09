@@ -21,14 +21,14 @@ export default class PessoaRepository implements PessoaAuthRepository {
 
   async buscarPorEmail(email: string): Promise<Pessoa | null> {
     const result = await this.database.query<Pessoa>(
-      `SELECT person.id::text AS id,
+      `SELECT "user".id::text AS id,
               person.name AS nome,
-              person.email,
+              "user".login AS email,
               person.active AND "user".active AS active,
               "user".password AS "passwordHash"
        FROM person
        INNER JOIN "user" ON "user".person_id = person.id
-       WHERE LOWER(person.email) = LOWER($1)
+       WHERE LOWER("user".login) = LOWER($1)
        LIMIT 1`,
       [email],
     );

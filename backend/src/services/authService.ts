@@ -17,10 +17,31 @@ export interface LoginResponse {
 export default class AuthService {
   private readonly pessoaRepository: PessoaAuthRepository;
   private readonly jwtSecret: string;
+  private readonly allowPlaintextPasswords: boolean;
 
-  constructor(pessoaRepository: PessoaAuthRepository, jwtSecret: string) {
+  constructor(
+    pessoaRepository: PessoaAuthRepository,
+    jwtSecret: string,
+    allowPlaintextPasswords = false,
+  ) {
     this.pessoaRepository = pessoaRepository;
     this.jwtSecret = jwtSecret;
+    this.allowPlaintextPasswords = allowPlaintextPasswords;
+  }
+
+  private async passwordMatches(
+    password: string,
+    storedPassword: string,
+  ): Promise<boolean> {
+    const isBcryptHash = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/.test(
+      storedPassword,
+    );
+
+    if (isBcryptHash) {
+      return bcrypt.compare(password, storedPassword);
+    }
+
+    return this.allowPlaintextPasswords && password === storedPassword;
   }
 
   async login(dados: LoginDto): Promise<LoginResponse | null> {
@@ -29,15 +50,19 @@ export default class AuthService {
     if (
       !pessoa ||
       !pessoa.active ||
-      !(await bcrypt.compare(dados.password, pessoa.passwordHash))
+      !(await this.passwordMatches(dados.password, pessoa.passwordHash))
     ) {
       return null;
     }
 
-    const token = jwt.sign({ email: pessoa.email }, this.jwtSecret, {
-      subject: String(pessoa.id),
-      expiresIn: "1h",
-    });
+    const token = jwt.sign(
+      { name: pessoa.nome, email: pessoa.email },
+      this.jwtSecret,
+      {
+        subject: String(pessoa.id),
+        expiresIn: "1h",
+      },
+    );
 
     return {
       token,
