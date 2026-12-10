@@ -6,14 +6,20 @@ import PessoaRepository from "./repository/pessoaRepository.js";
 import { authRoute } from "./routes/authRoutes.js";
 import AuthController from "./controllers/authController.js";
 import AuthService from "./services/authService.js";
+import UserController from "./controllers/userController.js";
+import UserRepository from "./repository/userRepository.js";
+import UserService from "./services/userService.js";
+import { userRoutes } from "./routes/userRoutes.js";
 const PORT = process.env.PORT || 3030;
 const jwtSecret = process.env.JWT_SECRET;
-const allowPlaintextPasswords =
-  process.env.NODE_ENV !== "production" &&
-  process.env.ALLOW_PLAINTEXT_PASSWORDS === "true";
+const bootstrapSecret =
+  process.env.BOOTSTRAP_SECRET?.trim() || jwtSecret?.trim();
 
 if (!jwtSecret?.trim()) {
   throw new Error("Defina JWT_SECRET no arquivo backend/.env.");
+}
+if (!bootstrapSecret) {
+  throw new Error("Defina BOOTSTRAP_SECRET no arquivo backend/.env.");
 }
 
 const allowedOrigins = (process.env.FRONTEND_ORIGINS || "http://localhost:5173")
@@ -22,12 +28,11 @@ const allowedOrigins = (process.env.FRONTEND_ORIGINS || "http://localhost:5173")
   .filter(Boolean);
 
 const authRepository = new PessoaRepository(pool);
-const authService = new AuthService(
-  authRepository,
-  jwtSecret,
-  allowPlaintextPasswords,
-);
+const authService = new AuthService(authRepository, jwtSecret);
 const authController = new AuthController(authService);
+const userRepository = new UserRepository(pool);
+const userService = new UserService(userRepository);
+const userController = new UserController(userService, bootstrapSecret);
 
 const app = express();
 
@@ -41,6 +46,7 @@ app.get("/health", async (_request, response) => {
 });
 
 app.use("/auth", authRoute(authController, jwtSecret));
+app.use("/users", userRoutes(userController, jwtSecret));
 const errorHandler: ErrorRequestHandler = (
   error,
   _request,

@@ -60,7 +60,7 @@ test("senha incorreta não cria uma sessão", async () => {
   assert.equal(session, null);
 });
 
-test("senha em texto puro só é aceita quando habilitada explicitamente", async () => {
+test("senha em texto puro é sempre rejeitada", async () => {
   const repository = {
     buscarPorEmail: async () => ({
       id: "12",
@@ -75,11 +75,9 @@ test("senha em texto puro só é aceita quando habilitada explicitamente", async
     password: "hashed_pwd",
   };
 
-  const defaultService = new AuthService(repository, jwtSecret);
-  const testService = new AuthService(repository, jwtSecret, true);
+  const authService = new AuthService(repository, jwtSecret);
 
-  assert.equal(await defaultService.login(login), null);
-  assert.ok(await testService.login(login));
+  assert.equal(await authService.login(login), null);
 });
 
 test("usuário inativo não consegue entrar", async () => {

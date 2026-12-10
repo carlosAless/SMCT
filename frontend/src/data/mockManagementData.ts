@@ -63,33 +63,3 @@ export const initialProfiles: AccessProfile[] = [
     permissions: ["Visualizar dados", "Exportar relatórios"],
   },
 ];
-
-export const initialSystemUsers: SystemUser[] = [
-  {
-    id: "user-1",
-    name: "Carlos Silva",
-    email: "carlos@smt.jatai.go.gov.br",
-    profileId: "admin",
-    municipalities: ["Jataí"],
-    lastAccess: "Agora",
-    status: "Ativo",
-  },
-  {
-    id: "user-2",
-    name: "Marcos Ramos",
-    email: "mramos@smt.jatai.go.gov.br",
-    profileId: "fiscal",
-    municipalities: ["Jataí"],
-    lastAccess: "Hoje, 10:45",
-    status: "Ativo",
-  },
-  {
-    id: "user-3",
-    name: "Luciana Souza",
-    email: "lsouza@smt.jatai.go.gov.br",
-    profileId: "operador",
-    municipalities: ["Jataí", "Rio Verde"],
-    lastAccess: "Hoje, 09:12",
-    status: "Ativo",
-  },
-];

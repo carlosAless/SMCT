@@ -1,12 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { SessionUser } from "../App";
 import {
   initialProfiles,
-  initialSystemUsers,
   type AccessProfile,
   type SystemUser,
 } from "../data/mockManagementData";
-import UsersAndProfiles from "./UsersAndProfiles";
+import UsersAndProfiles, { type UserSaveInput } from "./UsersAndProfiles";
 
 interface DashboardProps {
   user: SessionUser;
@@ -14,6 +13,16 @@ interface DashboardProps {
 }
 
 type DashboardSection = "dashboard" | "users";
+
+interface ApiUser {
+  id: string;
+  name: string;
+  email: string;
+  active: boolean;
+  municipalities: string[];
+}
+
+const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3030";
 
 const metrics = [
   {
@@ -78,32 +87,133 @@ const platforms = [
 
 function Dashboard({ user, onLogout }: DashboardProps) {
   const [section, setSection] = useState<DashboardSection>("dashboard");
-  const [users, setUsers] = useState(initialSystemUsers);
+  const [users, setUsers] = useState<SystemUser[]>([]);
+  const [usersLoading, setUsersLoading] = useState(true);
+  const [usersError, setUsersError] = useState<string | null>(null);
   const [profiles, setProfiles] = useState(initialProfiles);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  const saveUser = (
-    savedUser: Omit<SystemUser, "id" | "lastAccess"> & { id?: string },
-  ) => {
-    setUsers((currentUsers) => {
-      if (savedUser.id) {
-        return currentUsers.map((existing) =>
-          existing.id === savedUser.id
-            ? { ...existing, ...savedUser }
-            : existing,
-        );
-      }
+  useEffect(() => {
+    let isCurrent = true;
 
-      return [
-        {
-          ...savedUser,
-          id: `user-${Date.now()}`,
-          lastAccess: "Nunca",
-        },
-        ...currentUsers,
-      ];
+    const loadUsers = async () => {
+      try {
+        const response = await fetch(`${apiUrl}/users`, {
+          credentials: "include",
+        });
+        const result = (await response.json()) as {
+          users?: ApiUser[];
+          message?: string;
+        };
+
+        if (!response.ok) {
+          throw new Error(result.message ?? "Não foi possível carregar usuários.");
+        }
+        if (!Array.isArray(result.users)) {
+          throw new Error("Resposta inválida ao carregar usuários.");
+        }
+
+        if (isCurrent) {
+          setUsers(
+            result.users.map((account) => ({
+              id: account.id,
+              name: account.name,
+              email: account.email,
+              profileId: "",
+              municipalities: account.municipalities,
+              lastAccess: "—",
+              status: account.active ? "Ativo" : "Suspenso",
+            })),
+          );
+          setUsersError(null);
+        }
+      } catch (error) {
+        if (isCurrent) {
+          setUsersError(
+            error instanceof TypeError
+              ? "Não foi possível conectar ao servidor para carregar usuários."
+              : error instanceof Error
+                ? error.message
+                : "Não foi possível carregar usuários.",
+          );
+        }
+      } finally {
+        if (isCurrent) {
+          setUsersLoading(false);
+        }
+      }
+    };
+
+    void loadUsers();
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  const saveUser = async (savedUser: UserSaveInput) => {
+    if (savedUser.id) {
+      setUsers((currentUsers) =>
+        currentUsers.map((existing) =>
+          existing.id === savedUser.id
+            ? {
+                ...existing,
+                name: savedUser.name,
+                email: savedUser.email,
+                profileId: savedUser.profileId,
+                municipalities: savedUser.municipalities,
+                status: savedUser.status,
+              }
+            : existing,
+        ),
+      );
+      return;
+    }
+
+    if (!savedUser.password) {
+      throw new Error("Informe a senha do usuário.");
+    }
+    if (!savedUser.address) {
+      throw new Error("Informe o endereço do usuário.");
+    }
+
+    const response = await fetch(`${apiUrl}/users`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: savedUser.name,
+        email: savedUser.email,
+        password: savedUser.password,
+        mobile: savedUser.mobile,
+        address: savedUser.address,
+      }),
     });
+    const result = (await response.json()) as {
+      user?: ApiUser;
+      message?: string;
+    };
+
+    if (!response.ok) {
+      throw new Error(result.message ?? "Não foi possível cadastrar usuário.");
+    }
+    if (!result.user) {
+      throw new Error("Resposta inválida ao cadastrar usuário.");
+    }
+
+    const createdUser = result.user;
+    setUsers((currentUsers) => [
+      {
+        id: createdUser.id,
+        name: createdUser.name,
+        email: createdUser.email,
+        profileId: savedUser.profileId,
+        municipalities: savedUser.municipalities,
+        lastAccess: "Nunca",
+        status: createdUser.active ? "Ativo" : "Suspenso",
+      },
+      ...currentUsers,
+    ]);
   };
 
   const saveProfile = (profile: AccessProfile) => {
@@ -222,6 +332,8 @@ function Dashboard({ user, onLogout }: DashboardProps) {
           <UsersAndProfiles
             users={users}
             profiles={profiles}
+            usersLoading={usersLoading}
+            usersError={usersError}
             onSaveUser={saveUser}
             onSaveProfile={saveProfile}
           />

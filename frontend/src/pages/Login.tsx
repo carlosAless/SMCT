@@ -63,11 +63,10 @@ function Login({ onLogin }: LoginProps) {
 
   return (
     <main className="flex items-center justify-center h-[100vh]">
-      <section className="bg-white p-[2rem]" aria-labelledby="login-title">
+      <section className="bg-white p-[2rem]">
         <p className="eyebrow">
           Sistema Municipal de Credenciamento de Trânsito
         </p>
-        <h1 id="login-title">Acesse sua conta</h1>
 
         <form
           className="gap-[1rem] flex flex-col"
@@ -134,7 +133,6 @@ function Login({ onLogin }: LoginProps) {
           </button>
         </form>
 
-        <p className="login-footer">Acesso restrito a usuários autorizados.</p>
       </section>
     </main>
   );

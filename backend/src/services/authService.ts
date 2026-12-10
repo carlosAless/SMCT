@@ -17,16 +17,10 @@ export interface LoginResponse {
 export default class AuthService {
   private readonly pessoaRepository: PessoaAuthRepository;
   private readonly jwtSecret: string;
-  private readonly allowPlaintextPasswords: boolean;
 
-  constructor(
-    pessoaRepository: PessoaAuthRepository,
-    jwtSecret: string,
-    allowPlaintextPasswords = false,
-  ) {
+  constructor(pessoaRepository: PessoaAuthRepository, jwtSecret: string) {
     this.pessoaRepository = pessoaRepository;
     this.jwtSecret = jwtSecret;
-    this.allowPlaintextPasswords = allowPlaintextPasswords;
   }
 
   private async passwordMatches(
@@ -41,7 +35,7 @@ export default class AuthService {
       return bcrypt.compare(password, storedPassword);
     }
 
-    return this.allowPlaintextPasswords && password === storedPassword;
+    return false;
   }
 
   async login(dados: LoginDto): Promise<LoginResponse | null> {
