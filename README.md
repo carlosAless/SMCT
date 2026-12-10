@@ -22,7 +22,6 @@ Aplicação web para apoiar a gestão municipal de credenciamentos, com autentic
 - [Validações de cadastro](#validações-de-cadastro)
 - [Comandos úteis](#comandos-úteis)
 - [Estrutura do projeto](#estrutura-do-projeto)
-- [Segurança](#segurança)
 
 ## Visão geral
 
@@ -210,12 +209,3 @@ SMCT/
         ├── pages/           # Login, dashboard e usuários
         └── schemas/         # Validação de formulários
 ```
-
-## Segurança
-
-- Não versione `.env` nem compartilhe connection strings ou segredos.
-- Use valores fortes e diferentes para `JWT_SECRET` e `BOOTSTRAP_SECRET`.
-- O endpoint de bootstrap não deve ser usado para cadastros regulares.
-- Senhas em texto puro não são aceitas nem armazenadas.
-
-Para detalhes adicionais do backend, consulte [`backend/README.md`](./backend/README.md).

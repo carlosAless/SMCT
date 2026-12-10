@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { SessionUser } from "../App";
 import { loginSchema, type LoginInput } from "../schemas/loginSchema";
 
-const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3030";
+const apiUrl = import.meta.env.VITE_API_URL;
 
 interface LoginProps {
   onLogin: (user: SessionUser) => void;
@@ -132,7 +132,6 @@ function Login({ onLogin }: LoginProps) {
             Entrar
           </button>
         </form>
-
       </section>
     </main>
   );
