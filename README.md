@@ -13,6 +13,7 @@ Aplicação web para apoiar a gestão municipal de credenciamentos, com autentic
 ## Índice
 
 - [Visão geral](#visão-geral)
+- [Deploy em produção](#deploy-em-produção)
 - [Funcionalidades](#funcionalidades)
 - [Tecnologias e arquitetura](#tecnologias-e-arquitetura)
 - [Pré-requisitos](#pré-requisitos)
@@ -27,12 +28,34 @@ Aplicação web para apoiar a gestão municipal de credenciamentos, com autentic
 
 O SMCT é dividido em duas aplicações:
 
-| Aplicação | Responsabilidade | Endereço local |
-| --- | --- | --- |
-| Frontend | Interface web, login, dashboard e cadastro de usuários | `http://localhost:5173` |
-| Backend | API REST, autenticação e acesso ao PostgreSQL | `http://localhost:3030` |
+| Aplicação | Responsabilidade | Local | Produção |
+| --- | --- | --- | --- |
+| Frontend | Interface web, login, dashboard e cadastro de usuários | `http://localhost:5173` | [smct-kappa.vercel.app](https://smct-kappa.vercel.app/) |
+| Backend | API REST, autenticação e acesso ao PostgreSQL | `http://localhost:3030` | [smct.onrender.com](https://smct.onrender.com/) |
 
 O frontend e o backend são iniciados separadamente. O navegador envia as credenciais de sessão em um cookie HttpOnly.
+
+## Deploy em produção
+
+- **Frontend:** hospedado na Vercel em [https://smct-kappa.vercel.app/](https://smct-kappa.vercel.app/).
+- **API:** hospedada no Render em [https://smct.onrender.com](https://smct.onrender.com).
+- **Saúde da API:** [https://smct.onrender.com/health](https://smct.onrender.com/health).
+- **Banco:** PostgreSQL hospedado no Neon.
+
+Configure as variáveis nos painéis dos respectivos serviços:
+
+| Serviço | Variável | Valor |
+| --- | --- | --- |
+| Vercel | `VITE_API_URL` | `https://smct.onrender.com` |
+| Render | `DATABASE_URL` | Connection string PostgreSQL do Neon |
+| Render | `FRONTEND_ORIGINS` | `https://smct-kappa.vercel.app` |
+| Render | `JWT_SECRET` | Segredo forte e exclusivo para assinar sessões |
+| Render | `NODE_ENV` | `production` |
+| Render | `PORT` | Porta fornecida automaticamente pelo Render; não fixe `3030` |
+
+`FRONTEND_ORIGINS` deve conter somente a origem do site, sem barra final ou caminho. `NODE_ENV=production` habilita o cookie `SameSite=None; Secure`, necessário para a sessão entre a Vercel e o Render. Após alterar variáveis ou publicar mudanças no backend, aguarde o deploy do Render e faça login novamente.
+
+O backend também aceita `BOOTSTRAP_SECRET` para proteger a criação inicial do primeiro usuário. Se não for configurada, o backend usa `JWT_SECRET` como alternativa.
 
 ## Funcionalidades
 
