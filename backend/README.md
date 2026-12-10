@@ -22,6 +22,7 @@ Não armazene senhas em texto puro. Converta ou redefina senhas existentes antes
 - O repository procura a pessoa e o usuário no PostgreSQL.
 - O service compara a senha com bcrypt e cria o JWT; valores que não sejam hashes bcrypt são rejeitados.
 - O controller guarda o JWT em um cookie HttpOnly chamado `smct_token`.
+- Em produção, configure `NODE_ENV=production` para que o cookie use `SameSite=None; Secure` e funcione entre o frontend na Vercel e a API no Render.
 - `GET /auth/me` verifica o cookie e retorna os dados básicos da sessão.
 - Após autenticar, o frontend direciona para `/dashboard`; a sessão é restaurada ao recarregar a página.
 - `POST /auth/logout` apaga o cookie e encerra a sessão.

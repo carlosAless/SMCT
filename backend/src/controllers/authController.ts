@@ -6,7 +6,10 @@ export default class AuthController {
   private readonly authService: AuthService;
   private readonly cookieOptions = {
     httpOnly: true,
-    sameSite: "lax" as const,
+    sameSite:
+      process.env.NODE_ENV === "production"
+        ? ("none" as const)
+        : ("lax" as const),
     secure: process.env.NODE_ENV === "production",
     path: "/",
   };
